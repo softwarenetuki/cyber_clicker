@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>NODE_00 // SYS_INC v6.5</title>
+  <style>
+    /* ============================================================
+       NODE_00 // SYS_INC v6.5 — DESIGN TOKENS & BASE STYLES
+       Pure CSS (no external CDN dependency required), zero <canvas>
+       ============================================================ */
+    :root {
+      --bg: #0a0c0e;
+      --panel: #111519;
+      --panel-sub: #0d1014;
+      --border: #1f2933;
+      --border-hi: #2f3e4d;
+      --green: #00ff88;
+      --green-dim: rgba(0, 255, 136, 0.14);
+      --cyan: #00e5ff;
+      --cyan-dim: rgba(0, 229, 255, 0.14);
+      --amber: #ffbb00;
+      --amber-dim: rgba(255, 187, 0, 0.15);
+      --red: #ff3b5c;
+      --red-dim: rgba(255, 59, 92, 0.16);
+      --text: #dce6ee;
+      --muted: #7a8b99;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.4;
+      overflow: hidden;
+    }
+
+    button {
+      font-family: var(--mono);
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: pointer;
+    }
+
+    /* Subtle CRT scanline texture */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.12) 0px,
+        rgba(0, 0, 0, 0.12) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.35;
+      z-index: 900;
+    }
+
+    body.overheat-on .app-shell { box-shadow: inset 0 0 28px rgba(255, 59, 92, 0.38); }
+    body.fever-on .app-shell { box-shadow: inset 0 0 22px rgba(0, 229, 255, 0.25); }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #07090b; }
+    ::-webkit-scrollbar-thumb { background: #26323f; border-radius: 3px; }
+
+    .hidden { display: none !important; }
+
+    /* Shared layout helpers */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      color: var(--green);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      background: var(--panel-sub);
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      transition: border-color 0.12s, background 0.12s, color 0.12s;
+    }
+    .pill-btn:hover { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-dim); }
+    .pill-btn.on { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+    .pill-btn.pro { border-color: var(--amber); color: var(--amber); background: var(--amber-dim); }
+    .pill-btn.pkt { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-dim); }
+    .pill-btn.danger:hover { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+
+    .term-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .term-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px;
+      background: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid var(--border);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    /* Prominent CYCLES Hero */
+    .cycles-hero {
+      font-size: clamp(2.2rem, 11vw, 3.2rem);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--green);
+      text-shadow: 0 0 14px rgba(0, 255, 136, 0.5), 0 0 28px rgba(0, 255, 136, 0.22);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      will-change: transform, opacity;
+    }
+
+    @keyframes cyclesPulse {
+      0%   { transform: scale(1.06); filter: brightness(1.3); }
+      100% { transform: scale(1);    filter: brightness(1); }
+    }
+    .cycles-tick { animation: cyclesPulse 0.16s ease-out; }
+
+    .cps-line {
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--cyan);
+    }
+
+    /* Thermal bar */
+    .temp-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .temp-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--green);
+      transition: width 0.1s linear, background 0.15s ease;
+    }
+
+    /* Badges */
+    .sys-badge {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.02);
+      white-space: nowrap;
+    }
+    .sys-badge.green { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+    .sys-badge.cyan  { border-color: var(--cyan);  color: var(--cyan);  background: var(--cyan-dim); }
+    .sys-badge.amber { border-color: var(--amber); color: var(--amber); background: var(--amber-dim); }
+    .sys-badge.red {
+      border-color: var(--red);
+      color: var(--red);
+      background: var(--red-dim);
+      animation: blinkHard 0.65s infinite;
+    }
+    @keyframes blinkHard {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* Vertically Stacked Primary Action Buttons */
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .btn-exec {
+      width: 100%;
+      min-height: 54px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--green);
+      background: linear-gradient(180deg, rgba(0, 255, 136, 0.2), rgba(0, 255, 136, 0.06));
+      border: 1.5px solid var(--green);
+      border-radius: 8px;
+      box-shadow: 0 0 16px rgba(0, 255, 136, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 12px;
+      transition: transform 0.05s ease, box-shadow 0.08s ease;
+    }
+    .btn-exec:active, .btn-exec.pressed {
+      transform: scale(0.975);
+      box-shadow: 0 0 24px rgba(0, 255, 136, 0.45);
+    }
+
+    .btn-vent {
+      width: 100%;
+      min-height: 44px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.16), rgba(0, 229, 255, 0.05));
+      border: 1.5px solid var(--cyan);
+      border-radius: 8px;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 12px;
+      transition: transform 0.05s ease, opacity 0.12s ease;
+    }
+    .btn-vent:active:not(:disabled) { transform: scale(0.975); }
+    .btn-vent:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      border-color: var(--border-hi);
+      color: var(--muted);
+      background: var(--panel-sub);
+      box-shadow: none;
+    }
+
+    .cd-track {
+      width: 100%;
+      height: 4px;
+      background: var(--bg);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .cd-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--cyan);
+    }
+
+    /* Metric Tiles */
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    @media (min-width: 640px) {
+      .tile-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .metric-tile {
+      background: var(--panel-sub);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      min-width: 0;
+    }
+    .metric-label { font-size: 9px; color: var(--muted); letter-spacing: 0.05em; }
+    .metric-val { font-size: 12px; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Packet capture box */
+    .packet-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 12px;
+      min-height: 54px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .anomaly-chip {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 8px 16px;
+      border-radius: 6px;
+      color: #0a0c0e;
+      background: linear-gradient(90deg, var(--amber), #ffe066);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 20px rgba(255, 187, 0, 0.72);
+      animation: chipPulse 0.55s infinite alternate;
+    }
+    .anomaly-chip.rescue {
+      background: linear-gradient(90deg, #00b8ff, var(--cyan));
+      box-shadow: 0 0 22px rgba(0, 229, 255, 0.85);
+    }
+    @keyframes chipPulse {
+      from { transform: scale(1); }
+      to   { transform: scale(1.05); }
+    }
+
+    /* Floating +X popup */
+    .float-pop {
+      position: fixed;
+      pointer-events: none;
+      font-weight: 700;
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+      color: var(--green);
+      text-shadow: 0 0 8px rgba(0, 255, 136, 0.65);
+      z-index: 1600;
+      transform: translate(-50%, 0);
+      will-change: transform, opacity;
+      animation: floatUp 0.68s ease-out forwards;
+    }
+    .float-pop.fever { color: var(--amber); font-size: 17px; }
+    .float-pop.cryo  { color: var(--cyan);  font-size: 16px; }
+    @keyframes floatUp {
+      0%   { opacity: 1; transform: translate(-50%, 0); }
+      100% { opacity: 0; transform: translate(-50%, -46px); }
+    }
+
+    /* Workspace Layout */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      padding: 8px;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .col-left-desktop { display: none; }
+    .col-center {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .mobile-hero {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .log-stream {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 8px 10px;
+      background: var(--bg);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    /* Mobile bottom thumb controls */
+    .mobile-actions {
+      padding: 8px 10px 6px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    /* Mobile bottom 5-tab nav */
+    .mobile-nav {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      height: calc(52px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: var(--panel);
+      border-top: 1px solid var(--border-hi);
+      flex-shrink: 0;
+      z-index: 700;
+    }
+    .mnav-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+    }
+    .mnav-btn:last-child { border-right: none; }
+    .mnav-btn.active {
+      color: var(--green);
+      background: rgba(0, 255, 136, 0.08);
+      box-shadow: inset 0 2px 0 var(--green);
+    }
+    .mnav-badge {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      min-width: 14px;
+      height: 14px;
+      padding: 0 3px;
+      border-radius: 99px;
+      background: var(--amber);
+      color: #0a0c0e;
+      font-size: 9px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Slide-up overlay sheet on mobile */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      bottom: 52px;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 600;
+      display: none;
+    }
+    .sheet-backdrop.open { display: block; }
+
+    .management-col {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 52px;
+      max-height: calc(100dvh - 104px);
+      z-index: 650;
+      border-radius: 14px 14px 0 0;
+      border-bottom: none;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.85);
+      transform: translateY(105%);
+      transition: transform 0.2s ease-out;
+      pointer-events: none;
+    }
+    .management-col.sheet-open {
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      padding: 9px 4px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .tab-btn.active {
+      border-bottom-color: var(--green);
+      color: var(--green);
+    }
+
+    .panel-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .item-card.afford-green { border-color: var(--green); }
+    .item-card.afford-cyan  { border-color: var(--cyan); }
+    .item-card.afford-amber { border-color: var(--amber); }
+
+    .toast-container {
+      position: fixed;
+      top: 56px;
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 1500;
+      pointer-events: none;
+      max-width: 290px;
+    }
+    .toast-item {
+      background: var(--panel);
+      border: 1px solid var(--amber);
+      border-left: 4px solid var(--amber);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 11px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.78);
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.76);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 2000;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 360px;
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Desktop (>= 1024px) 3-Column Grid */
+    @media (min-width: 1024px) {
+      .workspace {
+        display: grid;
+        grid-template-columns: 330px minmax(380px, 1fr) 400px;
+        gap: 12px;
+        padding: 12px;
+        max-width: 1680px;
+        margin: 0 auto;
+        width: 100%;
+        height: 100%;
+      }
+      .col-left-desktop {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-height: 0;
+        height: 100%;
+        overflow-y: auto;
+      }
+      .mobile-hero,
+      .mobile-actions,
+      .mobile-nav,
+      .sheet-backdrop,
+      #btnCloseSheet {
+        display: none !important;
+      }
+      .management-col {
+        position: static;
+        max-height: none;
+        height: 100%;
+        transform: none;
+        pointer-events: auto;
+        border-radius: 8px;
+        border-bottom: 1px solid var(--border);
+        box-shadow: none;
+      }
+      .btn-exec { min-height: 76px; font-size: 16px; }
+      .btn-vent { min-height: 50px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP HEADER -->
+    <header class="top-header">
+      <div class="brand">
+        <span class="status-dot"></span>
+        <span>NODE_00 // SYS_INC <span style="color:var(--cyan);">v6.5</span></span>
+      </div>
+      <div class="header-actions">
+        <button id="btnPktSim" class="pill-btn pkt" type="button">! PKT</button>
+        <button id="btnSfx" class="pill-btn on" type="button">SFX: ON</button>
+        <button id="btnSave" class="pill-btn" type="button">SAVE</button>
+        <button id="btnReset" class="pill-btn danger" type="button">RST</button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="workspace">
+      <!-- LEFT COLUMN (DESKTOP >= 1024px) -->
+      <section class="col-left-desktop">
+        <div class="term-panel" style="padding:14px; gap:6px;">
+          <div style="font-size:10px; color:var(--muted); letter-spacing:0.08em;">CYCLES // 資源</div>
+          <div id="cyclesValDesk" class="cycles-hero">0</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding-top:6px; border-top:1px solid var(--border);">
+            <span style="font-size:10px; color:var(--muted);">CPS</span>
+            <span id="cpsValDesk" class="cps-line">+0.00/s</span>
+          </div>
+        </div>
+
+        <div class="term-panel" style="padding:14px; gap:8px;">
+          <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--muted);">
+            <span>THERMAL_LOAD // 温度</span>
+            <span id="coolRateDesk">-3.5°C/s</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:baseline;">
+            <span id="tempValDesk" style="font-size:18px; font-weight:700; color:var(--green);">30.0°C</span>
+            <span id="pktRateDesk" style="font-size:10px; font-weight:700; color:var(--green);">PKT: 1.00x</span>
+          </div>
+          <div class="temp-track"><div id="tempBarDesk" class="temp-fill"></div></div>
+          <div style="display:flex; flex-wrap:wrap; gap:4px;">
+            <span id="badgePwmD" class="sys-badge">PWM_ACTIVE</span>
+            <span id="badgeWatchdogD" class="sys-badge">WATCHDOG</span>
+            <span id="badgeOverclockD" class="sys-badge">OVERCLOCK</span>
+            <span id="badgeOverheatD" class="sys-badge">OVERHEAT</span>
+          </div>
+        </div>
+
+        <div class="term-panel" style="padding:14px; gap:8px;">
+          <div style="font-size:10px; color:var(--muted); letter-spacing:0.08em;">COMMAND_EXEC // 手動制御</div>
+          <div class="action-stack">
+            <button id="btnExecuteDesktop" class="btn-exec" type="button">
+              <span>[ EXECUTE_JOB ]</span>
+              <span class="click-hint" style="font-size:10px; font-weight:400; color:var(--muted); margin-top:2px;">+1 CYC / CLICK</span>
+            </button>
+            <div style="display:flex; flex-direction:column; gap:4px;">
+              <button id="btnVentDesktop" class="btn-vent" type="button">[ VENT_COOL ] -14°C</button>
+              <div class="cd-track"><div class="vent-cd-bar cd-fill"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="term-panel" style="padding:12px; margin-top:auto; font-size:10px; color:var(--muted);">
+          <div style="font-weight:700; color:var(--text); margin-bottom:4px;">KEYBOARD_SHORTCUTS</div>
+          <div style="display:flex; flex-wrap:wrap; gap:10px;">
+            <span><strong style="color:var(--green);">[SPACE]</strong> Job</span>
+            <span><strong style="color:var(--cyan);">[V]/[C]</strong> Vent</span>
+            <span><strong style="color:var(--amber);">[P]</strong> Packet</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER COLUMN -->
+      <section class="col-center">
+        <!-- Mobile Prominent CYCLES Hero & Temp Strip -->
+        <div class="term-panel mobile-hero">
+          <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:8px;">
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:9px; color:var(--muted); letter-spacing:0.08em;">CYCLES // ポイント</div>
+              <div id="cyclesValMob" class="cycles-hero">0</div>
+              <div id="cpsValMob" class="cps-line">+0.00 CYC/s</div>
+            </div>
+            <div style="text-align:right; flex-shrink:0;">
+              <div id="tempValMob" style="font-size:14px; font-weight:700; color:var(--green);">30.0°C</div>
+              <div id="coolRateMob" style="font-size:9px; color:var(--muted);">-3.5°C/s</div>
+            </div>
+          </div>
+          <div class="temp-track"><div id="tempBarMob" class="temp-fill"></div></div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+            <div style="display:flex; flex-wrap:wrap; gap:4px;">
+              <span id="badgePwmM" class="sys-badge">PWM</span>
+              <span id="badgeWatchdogM" class="sys-badge">WDOG</span>
+              <span id="badgeOverclockM" class="sys-badge">OC</span>
+              <span id="badgeOverheatM" class="sys-badge">OVERHEAT</span>
+            </div>
+            <span id="pktRateMob" style="font-size:9px; font-weight:700; color:var(--green);">PKT: 1.00x</span>
+          </div>
+        </div>
+
+        <!-- TELEMETRY_CORE -->
+        <div class="term-panel" style="padding:10px; gap:8px; flex-shrink:0;">
+          <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--muted); letter-spacing:0.06em;">
+            <span style="font-weight:700; color:var(--cyan);">TELEMETRY_CORE</span>
+            <span>ZERO-CANVAS</span>
+          </div>
+          <div class="tile-grid">
+            <div class="metric-tile">
+              <div class="metric-label">BASE_CPS</div>
+              <div id="tileBaseCps" class="metric-val" style="color:var(--green);">+0.00/s</div>
+            </div>
+            <div class="metric-tile">
+              <div class="metric-label">INTEGRITY</div>
+              <div id="tileIntegrity" class="metric-val" style="color:var(--amber);">+0%</div>
+            </div>
+            <div class="metric-tile">
+              <div class="metric-label">REBOOT_MULT</div>
+              <div id="tileRebootMult" class="metric-val" style="color:var(--cyan);">1.00x</div>
+            </div>
+            <div class="metric-tile">
+              <div class="metric-label">PKT_STATUS</div>
+              <div id="tilePktStatus" class="metric-val" style="color:var(--green);">NORMAL</div>
+            </div>
+          </div>
+
+          <div class="packet-box">
+            <button id="anomalyChip" class="anomaly-chip hidden" type="button">[ ! ANOMALY_PKT ]</button>
+            <div id="feverBar" style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px;"></div>
+            <div id="standbyLabel" style="font-size:10px; color:var(--muted); letter-spacing:0.08em;">STANDBY // LISTENING</div>
+          </div>
+        </div>
+
+        <!-- SYSLOG // LIVE -->
+        <div class="term-panel" style="flex:1; min-height:0;">
+          <div class="term-head">
+            <span>SYSLOG // LIVE</span>
+            <span id="saveStatus" style="color:var(--cyan);">READY</span>
+          </div>
+          <div id="logStream" class="log-stream"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN (DESKTOP) / SLIDE-UP SHEET (MOBILE) -->
+      <aside id="managementCol" class="term-panel management-col">
+        <div class="term-head">
+          <span>SYSTEM_CONSOLE // 管理</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <div id="buyModeBar" style="display:flex; gap:4px;">
+              <button class="pill-btn on" data-mode="1" type="button">1x</button>
+              <button class="pill-btn" data-mode="10" type="button">10x</button>
+              <button class="pill-btn" data-mode="MAX" type="button">MAX</button>
+            </div>
+            <button id="btnCloseSheet" class="pill-btn" type="button">✕</button>
+          </div>
+        </div>
+
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="nodes" type="button">NODES</button>
+          <button class="tab-btn" data-tab="upgrades" type="button">UPGR</button>
+          <button class="tab-btn" data-tab="reboot" type="button">REBT</button>
+          <button class="tab-btn" data-tab="achv" type="button">ACHV</button>
+        </div>
+
+        <div class="panel-scroll">
+          <div id="nodeList" style="display:flex; flex-direction:column; gap:8px;"></div>
+          <div id="upgradeList" class="hidden" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+          <div id="rebootPane" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+            <div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-weight:700; color:var(--amber);">SYSTEM_REBOOT // 転生</span>
+                <span id="zdBadge" style="font-size:10px; font-weight:700; color:var(--amber);">ZD: 0 (R:0)</span>
+              </div>
+              <div style="font-size:11px; color:var(--muted);">
+                今周回 <strong style="color:var(--text);">2,500 CYCLES</strong> 以上で実行可能。ノードと強化をリセットし、恒久倍率 <strong style="color:var(--amber);">ZERO-DAY</strong>（1個あたり +25%）を獲得します。
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div class="metric-tile">
+                  <div class="metric-label">RUN_CYCLES</div>
+                  <div id="statRunCycles" class="metric-val">0</div>
+                </div>
+                <div class="metric-tile">
+                  <div class="metric-label">PENDING_ZD</div>
+                  <div id="pendingZd" class="metric-val" style="color:var(--amber);">+0 ZD</div>
+                </div>
+              </div>
+              <button id="btnReboot" class="pill-btn pro" style="padding:10px; font-size:12px;" type="button">[ REBOOT_SYSTEM ]</button>
+            </div>
+          </div>
+
+          <div id="achvPane" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+            <div id="statsBox" style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:10px;"></div>
+            <div id="achList" style="display:flex; flex-direction:column; gap:6px;"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- MOBILE FIXED BOTTOM THUMB CONTROLS -->
+    <div class="mobile-actions">
+      <div class="action-stack">
+        <button id="btnExecuteMobile" class="btn-exec" type="button">
+          <span style="font-size:14px;">[ EXECUTE_JOB ]</span>
+          <span class="click-hint" style="font-size:9px; font-weight:400; color:var(--muted); margin-top:2px;">+1 CYC / TAP</span>
+        </button>
+        <div style="display:flex; flex-direction:column; gap:3px;">
+          <button id="btnVentMobile" class="btn-vent" style="font-size:12px;" type="button">[ VENT_COOL ] -14°C</button>
+          <div class="cd-track"><div class="vent-cd-bar cd-fill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MOBILE 5-TAB NAVIGATION -->
+    <nav id="mobileNav" class="mobile-nav">
+      <button class="mnav-btn active" data-nav="main" type="button">[ MAIN ]</button>
+      <button class="mnav-btn" data-nav="nodes" type="button">
+        [ NODES ]
+        <span id="mnavNodesBadge" class="mnav-badge hidden">0</span>
+      </button>
+      <button class="mnav-btn" data-nav="upgrades" type="button">
+        [ UPGR ]
+        <span id="mnavUpgBadge" class="mnav-badge hidden">0</span>
+      </button>
+      <button class="mnav-btn" data-nav="reboot" type="button">
+        [ REBT ]
+        <span id="mnavRebootBadge" class="mnav-badge hidden">!</span>
+      </button>
+      <button class="mnav-btn" data-nav="achv" type="button">
+        [ ACHV ]
+        <span id="mnavAchBadge" class="mnav-badge hidden">0</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Mobile Sheet Backdrop -->
+  <div id="sheetBackdrop" class="sheet-backdrop"></div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Reboot Confirm Modal -->
+  <div id="rebootModal" class="modal-overlay hidden">
+    <div class="modal-box" style="border-color:var(--amber);">
+      <div style="font-weight:700; color:var(--amber);">[SYS] CONFIRM_REBOOT</div>
+      <div id="rebootModalText" style="font-size:12px;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button id="btnCancelReboot" class="pill-btn" type="button">CANCEL</button>
+        <button id="btnConfirmReboot" class="pill-btn pro" type="button">REBOOT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirm Modal -->
+  <div id="resetModal" class="modal-overlay hidden">
+    <div class="modal-box" style="border-color:var(--red);">
+      <div style="font-weight:700; color:var(--red);">[WARNING] データ初期化</div>
+      <div style="font-size:12px;">すべてのセーブデータ（CYCLES・ノード・強化・実績・統計・ZERO-DAY）を消去しますか？</div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button id="btnCancelReset" class="pill-btn" type="button">CANCEL</button>
+        <button id="btnConfirmReset" class="pill-btn danger" type="button">PURGE_ALL</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+       NODE_00 // SYS_INC v6.5 — CORE ENGINE
+       No <canvas>, no navigator.vibrate(), safe try/catch storage
+       ============================================================ */
+    (function () {
+      'use strict';
+
+      var SAVE_KEY = 'node00_sys_inc_v6_5_save';
+      var COST_SCALE = 1.15;
+      var MIN_TEMP = 30;
+      var MAX_TEMP = 100;
+      var REBOOT_REQ = 2500;
+      var MAX_LOGS = 60;
+
+      var NODES = [
+        { id: 'cron_job',      code: 'CRON_JOB',      desc: '定期実行マイクロスクリプト',   baseCost: 15,     baseRate: 0.6,   heat: 0.18 },
+        { id: 'daemon_worker', code: 'DAEMON_WORKER', desc: 'バックグラウンド処理デーモン', baseCost: 85,     baseRate: 3.5,   heat: 0.36 },
+        { id: 'legacy_node',   code: 'LEGACY_NODE',   desc: '再利用Linux旧型サーバー',      baseCost: 420,    baseRate: 16,    heat: 0.72 },
+        { id: 'cluster_unit',  code: 'CLUSTER_UNIT',  desc: '分散ノードクラスター',         baseCost: 2800,   baseRate: 95,    heat: 1.40 },
+        { id: 'quantum_relay', code: 'QUANTUM_RELAY', desc: '極低温量子リレーアレイ',       baseCost: 18500,  baseRate: 560,   heat: 2.35 }
+      ];
+
+      var UPGRADES = [
+        { id: 'grease_reapply',    group: 'therm', tier: 'T1', name: 'GREASE_REAPPLY',    desc: '自然冷却 +30%',                                cost: 120 },
+        { id: 'heatsink_ext',      group: 'therm', tier: 'T1', name: 'HEATSINK_EXT',      desc: 'VENT_COOL効果+50%・CD短縮',                    cost: 300 },
+        { id: 'pwm_fan_ctrl',      group: 'therm', tier: 'T2', name: 'PWM_FAN_CTRL',      desc: '75°C以上で自然冷却が2倍',                      cost: 850 },
+        { id: 'thermal_watchdog',  group: 'therm', tier: 'T2', name: 'THERMAL_WATCHDOG',  desc: '88°Cで自動排熱（CD2倍）',                      cost: 2000 },
+        { id: 'liquid_loop',       group: 'therm', tier: 'T3', name: 'LIQUID_LOOP',       desc: '強力水冷・Watchdog CD短縮',                    cost: 5000 },
+        { id: 'load_balancer',     group: 'therm', tier: 'T3', name: 'LOAD_BALANCER',     desc: '発熱-40% / スロットリング92°C緩和',            cost: 11000 },
+        { id: 'overclock_profile', group: 'therm', tier: 'T4', name: 'OVERCLOCK_PROFILE', desc: '70〜95°CでCPSに+40%〜+80%ボーナス',            cost: 24000 },
+        { id: 'shell_opt',         group: 'std',   tier: 'OP', name: 'SHELL_OPT',         desc: 'EXECUTE_JOBの手動効率が2倍',                   cost: 75 },
+        { id: 'swap_ext',          group: 'std',   tier: 'OP', name: 'SWAP_EXT',          desc: 'LEGACY_NODEの出力が2倍',                       cost: 900 },
+        { id: 'kernel_tune',       group: 'std',   tier: 'OP', name: 'KERNEL_TUNE',       desc: '全体のCYCLES/SECが+50%',                       cost: 7500 }
+      ];
+
+      function totalNodesCount(s) {
+        var sum = 0;
+        NODES.forEach(function (n) { sum += (s.nodes[n.id] || 0); });
+        return sum;
+      }
+
+      function maxSingleNodeCount(s) {
+        var m = 0;
+        NODES.forEach(function (n) {
+          var v = s.nodes[n.id] || 0;
+          if (v > m) m = v;
+        });
+        return m;
+      }
+
+      var ACHIEVEMENTS = [
+        // Early & Mid Milestones
+        { id: 'cyc_1e2',  name: 'First Boot',        desc: '累計 100 CYC',                   check: function (s) { return s.stats.allTimeCycles >= 1e2; } },
+        { id: 'cyc_1e3',  name: 'Kilobyte',          desc: '累計 1,000 CYC',                 check: function (s) { return s.stats.allTimeCycles >= 1e3; } },
+        { id: 'cyc_1e6',  name: 'Megabyte',          desc: '累計 1e6 CYC',                   check: function (s) { return s.stats.allTimeCycles >= 1e6; } },
+        { id: 'cyc_1e9',  name: 'Gigabyte',          desc: '累計 1e9 CYC',                   check: function (s) { return s.stats.allTimeCycles >= 1e9; } },
+        { id: 'cyc_1e12', name: 'Terabyte',          desc: '累計 1e12 CYC',                  check: function (s) { return s.stats.allTimeCycles >= 1e12; } },
+        { id: 'cyc_1e18', name: 'Exabyte',           desc: '累計 1e18 CYC',                  check: function (s) { return s.stats.allTimeCycles >= 1e18; } },
+        { id: 'cyc_1e24', name: 'Yottabyte',         desc: '累計 1e24 CYC',                  check: function (s) { return s.stats.allTimeCycles >= 1e24; } },
+        { id: 'cyc_1e36', name: 'Undecillion Grid',  desc: '累計 1e36 CYC',                  check: function (s) { return s.stats.allTimeCycles >= 1e36; } },
+        { id: 'cyc_1e48', name: 'Quindecillion Core',desc: '累計 1e48 CYC',                  check: function (s) { return s.stats.allTimeCycles >= 1e48; } },
+        { id: 'cyc_1e60', name: 'Novemdecillion OS', desc: '累計 1e60 CYC',                  check: function (s) { return s.stats.allTimeCycles >= 1e60; } },
+        // CPS
+        { id: 'cps_1e3',  name: 'Line Saturated',    desc: '最大CPS 1,000到達',              check: function (s) { return s.stats.maxCpsEver >= 1e3; } },
+        { id: 'cps_1e6',  name: 'Backbone Surge',    desc: '最大CPS 1e6到達',                check: function (s) { return s.stats.maxCpsEver >= 1e6; } },
+        { id: 'cps_1e12', name: 'Petabit Flow',      desc: '最大CPS 1e12到達',               check: function (s) { return s.stats.maxCpsEver >= 1e12; } },
+        // Manual Execs
+        { id: 'exec_1',    name: 'Manual Override',  desc: 'EXECUTE_JOB 1回',                check: function (s) { return s.stats.allTimeManualExecs >= 1; } },
+        { id: 'exec_100',  name: 'Key Wear',         desc: 'EXECUTE_JOB 100回',              check: function (s) { return s.stats.allTimeManualExecs >= 100; } },
+        { id: 'exec_1k',   name: 'Terminal Addict',  desc: 'EXECUTE_JOB 1,000回',            check: function (s) { return s.stats.allTimeManualExecs >= 1000; } },
+        { id: 'exec_10k',  name: 'Switch Fatality',  desc: 'EXECUTE_JOB 10,000回',           check: function (s) { return s.stats.allTimeManualExecs >= 10000; } },
+        // Nodes
+        { id: 'node_1',    name: 'Cron Novice',      desc: 'ノード合計 1台',                 check: function (s) { return totalNodesCount(s) >= 1; } },
+        { id: 'node_50',   name: 'Rack Density',     desc: 'ノード合計 50台',                check: function (s) { return totalNodesCount(s) >= 50; } },
+        { id: 'node_200',  name: 'Datacenter',       desc: 'ノード合計 200台',               check: function (s) { return totalNodesCount(s) >= 200; } },
+        { id: 'mono_50',   name: 'Single Spec Rig',  desc: 'いずれか1種を50台所有',          check: function (s) { return maxSingleNodeCount(s) >= 50; } },
+        { id: 'sysadmin',  name: 'Sysadmin',         desc: '全種類のノードを1台以上所有',    check: function (s) { return NODES.every(function (n) { return (s.nodes[n.id] || 0) >= 1; }); } },
+        // Thermal & Discipline
+        { id: 'vent_1',    name: 'First Vent',       desc: 'VENT_COOL 1回',                  check: function (s) { return s.stats.allTimeVentCount >= 1; } },
+        { id: 'vent_50',   name: 'Thermal Ops',      desc: 'VENT_COOL 50回',                 check: function (s) { return s.stats.allTimeVentCount >= 50; } },
+        { id: 'clean_300', name: 'Thermal Discipline',desc: '無過熱で300秒稼働',             check: function (s) { return s.stats.runCleanSec >= 300; } },
+        { id: 'clean_3600',name: 'Cryo Maestro',     desc: '無過熱で3,600秒稼働',            check: function (s) { return s.stats.runCleanSec >= 3600; } },
+        // Packets & Reboots
+        { id: 'pkt_1',     name: 'Packet Snatcher',  desc: '異常パケットを1回捕捉',          check: function (s) { return s.stats.allTimePacketsCaught >= 1; } },
+        { id: 'pkt_10',    name: 'Bug Hunter',       desc: '異常パケットを10回捕捉',         check: function (s) { return s.stats.allTimePacketsCaught >= 10; } },
+        { id: 'rescue_1',  name: 'Failsafe Catch',   desc: '救済パケットを1回捕捉',          check: function (s) { return s.stats.allTimeRescueCaught >= 1; } },
+        { id: 'rescue_5',  name: 'Meltdown Averted', desc: '救済パケットを5回捕捉',          check: function (s) { return s.stats.allTimeRescueCaught >= 5; } },
+        { id: 'rebt_1',    name: 'Hello Zero-Day',   desc: 'SYSTEM_REBOOT 1回',              check: function (s) { return s.stats.allTimeReboots >= 1; } },
+        { id: 'rebt_5',    name: 'Eternal Cycle',    desc: 'SYSTEM_REBOOT 5回',              check: function (s) { return s.stats.allTimeReboots >= 5; } },
+        // Hidden (Shadow)
+        { id: 'redline_10',name: 'Meltdown Enjoyer', desc: '100°C OVERHEATに10回到達',       hidden: true, check: function (s) { return s.stats.allTimeOverheats >= 10; } },
+        { id: 'fever_2',   name: 'Fever Dream',      desc: 'フィーバー効果を2つ同時発動',    hidden: true, check: function () { return countActiveFevers() >= 2; } },
+        { id: 'lucky',     name: 'Just Plain Lucky', desc: 'ごく低確率(1/10,000)で自動解除', hidden: true, check: function () { return false; } }
+      ];
+
+      function freshStats() {
+        return {
+          allTimeCycles: 0,
+          allTimeManualExecs: 0,
+          allTimeVentCount: 0,
+          allTimeOverheats: 0,
+          allTimePacketsCaught: 0,
+          allTimeRescueCaught: 0,
+          allTimeReboots: 0,
+          maxCpsEver: 0,
+          runCycles: 0,
+          runCleanSec: 0
+        };
+      }
+
+      function freshState() {
+        var nodes = {};
+        NODES.forEach(function (n) { nodes[n.id] = 0; });
+        return {
+          cycles: 0,
+          temp: MIN_TEMP,
+          overheated: false,
+          ventCd: 0,
+          watchdogCd: 0,
+          nodes: nodes,
+          upgrades: {},
+          achievements: {},
+          zeroDay: 0,
+          sfxOn: true,
+          stats: freshStats(),
+          lastSaved: Date.now()
+        };
+      }
+
+      var state = freshState();
+      var buyMode = '1';
+      var activeTab = 'nodes';
+      var mobileNav = 'main';
+      var packetVisible = false;
+      var packetIsRescue = false;
+      var packetTTL = 0;
+      var nextPacketTimer = 60 + Math.random() * 50;
+      var fevers = { overclock8: 0, manual64: 0, burst256: 0, cryoLock: 0 };
+
+      // Web Audio API SFX (no external URLs, no vibration)
+      var audioCtx = null;
+      function playTone(freq, dur, type, vol, endFreq) {
+        if (!state.sfxOn) return;
+        try {
+          if (!audioCtx) {
+            var Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = type || 'square';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), audioCtx.currentTime + dur);
+          gain.gain.setValueAtTime(vol || 0.02, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch (err) { /* ignore */ }
+      }
+
+      var sfx = {
+        click: function () { playTone(640, 0.04, 'square', 0.02, 340); },
+        vent:  function () { playTone(260, 0.16, 'sawtooth', 0.025, 85); },
+        buy:   function () { playTone(520, 0.07, 'triangle', 0.03, 760); },
+        ach:   function () { playTone(587, 0.08, 'triangle', 0.03); setTimeout(function () { playTone(880, 0.16, 'triangle', 0.03); }, 80); },
+        alert: function () { playTone(980, 0.08, 'sawtooth', 0.028); setTimeout(function () { playTone(1240, 0.1, 'sawtooth', 0.028); }, 90); },
+        fever: function () { playTone(440, 0.06, 'triangle', 0.035); setTimeout(function () { playTone(660, 0.06, 'triangle', 0.035); }, 60); setTimeout(function () { playTone(880, 0.16, 'triangle', 0.035); }, 120); },
+        cryo:  function () { playTone(920, 0.14, 'sine', 0.03, 300); }
+      };
+
+      var el = {};
+      [
+        'cyclesValDesk', 'cpsValDesk', 'coolRateDesk', 'tempValDesk', 'pktRateDesk', 'tempBarDesk',
+        'badgePwmD', 'badgeWatchdogD', 'badgeOverclockD', 'badgeOverheatD',
+        'cyclesValMob', 'cpsValMob', 'coolRateMob', 'tempValMob', 'pktRateMob', 'tempBarMob',
+        'badgePwmM', 'badgeWatchdogM', 'badgeOverclockM', 'badgeOverheatM',
+        'tileBaseCps', 'tileIntegrity', 'tileRebootMult', 'tilePktStatus',
+        'anomalyChip', 'feverBar', 'standbyLabel', 'logStream', 'saveStatus',
+        'btnExecuteDesktop', 'btnExecuteMobile', 'btnVentDesktop', 'btnVentMobile',
+        'managementCol', 'buyModeBar', 'btnCloseSheet',
+        'nodeList', 'upgradeList', 'rebootPane', 'achvPane', 'statsBox', 'achList',
+        'zdBadge', 'statRunCycles', 'pendingZd', 'btnReboot',
+        'mobileNav', 'mnavNodesBadge', 'mnavUpgBadge', 'mnavRebootBadge', 'mnavAchBadge',
+        'sheetBackdrop', 'toastContainer', 'btnPktSim', 'btnSfx', 'btnSave', 'btnReset',
+        'rebootModal', 'rebootModalText', 'btnCancelReboot', 'btnConfirmReboot',
+        'resetModal', 'btnCancelReset', 'btnConfirmReset'
+      ].forEach(function (id) { el[id] = document.getElementById(id); });
+
+      function fmt(n) {
+        if (!Number.isFinite(n)) return 'OVERFLOW';
+        var abs = Math.abs(n);
+        if (abs < 1000) return (abs < 10 && abs % 1 !== 0) ? n.toFixed(1) : Math.floor(n).toLocaleString('en-US');
+        if (abs >= 1e15) return n.toExponential(2);
+        var units = ['K', 'M', 'B', 'T'];
+        var tier = Math.min(units.length, Math.floor(Math.log10(abs) / 3));
+        return (n / Math.pow(1000, tier)).toFixed(2) + ' ' + units[tier - 1];
+      }
+
+      function pulseCycles() {
+        [el.cyclesValMob, el.cyclesValDesk].forEach(function (node) {
+          if (!node) return;
+          node.classList.remove('cycles-tick');
+          void node.offsetWidth;
+          node.classList.add('cycles-tick');
+        });
+      }
+
+      function addLog(tag, msg, color) {
+        if (!el.logStream) return;
+        var ts = new Date().toTimeString().slice(0, 8);
+        var line = document.createElement('div');
+        line.innerHTML = '<span style="color:#4b5a68;">[' + ts + ']</span> <span style="color:' + (color || '#7a8b99') + ';">[' + tag + '] ' + msg + '</span>';
+        el.logStream.appendChild(line);
+        while (el.logStream.children.length > MAX_LOGS) el.logStream.removeChild(el.logStream.firstChild);
+        el.logStream.scrollTop = el.logStream.scrollHeight;
+      }
+
+      function showToast(title, desc) {
+        if (!el.toastContainer) return;
+        var t = document.createElement('div');
+        t.className = 'toast-item';
+        t.innerHTML = '<div style="font-weight:700; color:var(--amber);">' + title + '</div><div>' + desc + '</div>';
+        el.toastContainer.appendChild(t);
+        setTimeout(function () { t.remove(); }, 3200);
+      }
+
+      function spawnFloat(x, y, text, cls) {
+        var d = document.createElement('div');
+        d.className = 'float-pop' + (cls ? ' ' + cls : '');
+        d.textContent = text;
+        d.style.left = x + 'px';
+        d.style.top = y + 'px';
+        document.body.appendChild(d);
+        setTimeout(function () { d.remove(); }, 700);
+      }
+
+      function getThrottleThreshold() { return state.upgrades.load_balancer ? 92 : 85; }
+      function getVentAmount() { return state.upgrades.heatsink_ext ? 21 : 14; }
+      function getVentCooldown() { return state.upgrades.heatsink_ext ? 2.2 : 3.5; }
+      function getWatchdogCooldown() { return state.upgrades.liquid_loop ? getVentCooldown() : getVentCooldown() * 2; }
+      function getHeatMult() { return state.upgrades.load_balancer ? 0.6 : 1.0; }
+
+      function getPassiveCoolRate() {
+        var rate = 3.5;
+        if (state.upgrades.grease_reapply) rate *= 1.3;
+        if (state.upgrades.liquid_loop) rate += 6.5;
+        if (state.upgrades.pwm_fan_ctrl && state.temp >= 75) rate *= 2;
+        return rate;
+      }
+
+      function getOverclockBonus() {
+        if (!state.upgrades.overclock_profile) return 0;
+        if (state.temp >= 70 && state.temp <= 95 && !state.overheated) {
+          return 0.4 + ((state.temp - 70) / 25) * 0.4;
+        }
+        return 0;
+      }
+
+      function getThermalMult() {
+        if (state.overheated) return 0.5;
+        return state.temp >= getThrottleThreshold() ? 0.85 : 1.0;
+      }
+
+      function countActiveFevers() {
+        return (fevers.overclock8 > 0 ? 1 : 0) +
+               (fevers.manual64 > 0 ? 1 : 0) +
+               (fevers.burst256 > 0 ? 1 : 0) +
+               (fevers.cryoLock > 0 ? 1 : 0);
+      }
+
+      function getZeroDayMult() { return 1 + state.zeroDay * 0.25; }
+      function getAchBonusPct() { return Object.keys(state.achievements).length * 2; }
+      function getAchMult() { return 1 + getAchBonusPct() / 100; }
+      function getFeverCpsMult() { return fevers.overclock8 > 0 ? 8 : 1; }
+      function getFeverClickMult() {
+        var m = 1;
+        if (fevers.manual64 > 0) m *= 64;
+        if (fevers.burst256 > 0) m *= 256;
+        return m;
+      }
+
+      function getBaseGlobalMult() {
+        var m = getZeroDayMult() * getAchMult() * getThermalMult() * (1 + getOverclockBonus());
+        if (state.upgrades.kernel_tune) m *= 1.5;
+        return m;
+      }
+
+      function getClickPower() {
+        return (state.upgrades.shell_opt ? 2 : 1) * getBaseGlobalMult() * getFeverClickMult();
+      }
+
+      function getBaseCPS() {
+        var sum = 0;
+        NODES.forEach(function (d) {
+          var r = d.baseRate;
+          if (d.id === 'legacy_node' && state.upgrades.swap_ext) r *= 2;
+          sum += (state.nodes[d.id] || 0) * r;
+        });
+        return sum;
+      }
+
+      function getNodeRate(def) {
+        var r = def.baseRate;
+        if (def.id === 'legacy_node' && state.upgrades.swap_ext) r *= 2;
+        return r * getBaseGlobalMult() * getFeverCpsMult();
+      }
+
+      function getTotalCPS() {
+        var sum = 0;
+        NODES.forEach(function (d) { sum += (state.nodes[d.id] || 0) * getNodeRate(d); });
+        return sum;
+      }
+
+      function getPendingZD() {
+        return state.stats.runCycles < REBOOT_REQ ? 0 : Math.floor(Math.sqrt(state.stats.runCycles / REBOOT_REQ));
+      }
+
+      function bulkCost(base, owned, count) {
+        if (count <= 0) return 0;
+        var first = base * Math.pow(COST_SCALE, owned);
+        return Math.ceil(first * (Math.pow(COST_SCALE, count) - 1) / (COST_SCALE - 1));
+      }
+
+      function maxAfford(base, owned, money) {
+        var first = base * Math.pow(COST_SCALE, owned);
+        if (money < Math.ceil(first)) return 0;
+        var c = Math.max(0, Math.floor(Math.log(money * (COST_SCALE - 1) / first + 1) / Math.log(COST_SCALE)));
+        while (c > 0 && bulkCost(base, owned, c) > money) c--;
+        while (bulkCost(base, owned, c + 1) <= money) c++;
+        return c;
+      }
+
+      function getPlan(def) {
+        var owned = state.nodes[def.id] || 0;
+        if (buyMode === '1') return { count: 1, cost: bulkCost(def.baseCost, owned, 1) };
+        if (buyMode === '10') return { count: 10, cost: bulkCost(def.baseCost, owned, 10) };
+        var m = maxAfford(def.baseCost, owned, state.cycles);
+        if (m <= 0) return { count: 1, cost: bulkCost(def.baseCost, owned, 1), locked: true };
+        return { count: m, cost: bulkCost(def.baseCost, owned, m) };
+      }
+
+      function spawnAnomalyPacket() {
+        packetVisible = true;
+        packetTTL = 12;
+        packetIsRescue = state.overheated;
+        if (packetIsRescue) {
+          el.anomalyChip.textContent = '[ ! CRYO_RESCUE_PKT ]';
+          el.anomalyChip.classList.add('rescue');
+          addLog('WARN', 'OVERHEAT中: 救済パケット [ ! CRYO_RESCUE_PKT ] 出現 (0.25x)。', '#00e5ff');
+        } else {
+          el.anomalyChip.textContent = '[ ! ANOMALY_PKT ]';
+          el.anomalyChip.classList.remove('rescue');
+          addLog('ALERT', '異常パケット出現！[P]キーまたはタップで捕捉。', '#ffbb00');
+        }
+        el.anomalyChip.classList.remove('hidden');
+        sfx.alert();
+      }
+
+      function captureAnomalyPacket(e) {
+        if (!packetVisible) return;
+        var wasRescue = packetIsRescue || state.overheated;
+        packetVisible = false;
+        el.anomalyChip.classList.add('hidden');
+        nextPacketTimer = 60 + Math.random() * 50;
+        state.stats.allTimePacketsCaught += 1;
+
+        var cx = e && e.clientX ? e.clientX : window.innerWidth / 2;
+        var cy = e && e.clientY ? e.clientY : 200;
+
+        if (wasRescue) {
+          state.stats.allTimeRescueCaught += 1;
+          fevers.cryoLock = 16;
+          state.temp = MIN_TEMP;
+          state.overheated = false;
+          sfx.cryo();
+          addLog('RECOVERY', 'CRYO_RESCUE_PKT捕捉 -> CRYO_FLUSH (30°C & 16s無熱)', '#00e5ff');
+          showToast('CRYO_FLUSH 発動', '温度を30°Cに冷却＆16秒間発熱ゼロ');
+          spawnFloat(cx, cy, 'CRYO_FLUSH [16s]', 'cryo');
+        } else {
+          sfx.fever();
+          var r = Math.random();
+          var label = '';
+          if (r < 0.12) {
+            fevers.burst256 = 8;
+            label = 'BURST_256X [8s]';
+          } else if (r < 0.42) {
+            fevers.overclock8 = 32;
+            label = 'OVERCLOCK_8X [32s]';
+          } else if (r < 0.72) {
+            fevers.manual64 = 16;
+            label = 'MANUAL_64X [16s]';
+          } else {
+            fevers.cryoLock = 16;
+            state.temp = MIN_TEMP;
+            state.overheated = false;
+            label = 'CRYO_FLUSH [16s]';
+          }
+          addLog('FEVER', 'ANOMALY_PKT捕捉 -> ' + label, '#ffbb00');
+          showToast('フィーバー発動', label);
+          spawnFloat(cx, cy, label, 'fever');
+          pulseCycles();
+        }
+        checkAchievements();
+        updateHUD();
+      }
+
+      function checkAchievements() {
+        var unlockedAny = false;
+        ACHIEVEMENTS.forEach(function (a) {
+          if (state.achievements[a.id]) return;
+          if (a.check(state)) {
+            state.achievements[a.id] = true;
+            unlockedAny = true;
+            sfx.ach();
+            addLog('ACHV', '実績解除 [' + a.name + '] (+2% INTEGRITY)', '#ffbb00');
+            showToast('実績解除: ' + a.name, a.desc + ' (+2% CPS)');
+          }
+        });
+        if (unlockedAny) renderAchievements();
+      }
+
+      function executeJob(clientX, clientY, sourceBtn) {
+        var gain = getClickPower();
+        state.cycles += gain;
+        state.stats.runCycles += gain;
+        state.stats.allTimeCycles += gain;
+        state.stats.allTimeManualExecs += 1;
+
+        if (fevers.cryoLock <= 0) {
+          state.temp = Math.min(MAX_TEMP, state.temp + 1.5);
+          if (state.temp >= MAX_TEMP && !state.overheated) {
+            state.overheated = true;
+            state.stats.allTimeOverheats += 1;
+            sfx.alert();
+            addLog('WARN', 'OVERHEAT (100°C)! PKT_RATE 0.25x (RESCUE_ONLY)', '#ff3b5c');
+          }
+        }
+
+        sfx.click();
+        pulseCycles();
+        var btn = sourceBtn || (window.innerWidth >= 1024 ? el.btnExecuteDesktop : el.btnExecuteMobile);
+        if (btn) {
+          btn.classList.remove('pressed');
+          void btn.offsetWidth;
+          btn.classList.add('pressed');
+        }
+        var rect = (btn || document.body).getBoundingClientRect();
+        spawnFloat(
+          clientX || rect.left + rect.width / 2,
+          clientY || rect.top + 8,
+          '+' + fmt(gain),
+          getFeverClickMult() > 1 ? 'fever' : ''
+        );
+
+        checkAchievements();
+        updateHUD();
+        renderNodes();
+        renderUpgrades();
+      }
+
+      function triggerVent(isAuto) {
+        if (!isAuto && state.ventCd > 0) return;
+        var prev = state.temp;
+        state.temp = Math.max(MIN_TEMP, state.temp - getVentAmount());
+        state.stats.allTimeVentCount += 1;
+
+        if (isAuto) {
+          state.watchdogCd = getWatchdogCooldown();
+          addLog('SYS', 'WATCHDOG自動排熱: ' + prev.toFixed(1) + '°C -> ' + state.temp.toFixed(1) + '°C', '#00e5ff');
+        } else {
+          state.ventCd = getVentCooldown();
+          sfx.vent();
+          addLog('SYS', 'VENT_COOL排熱: ' + prev.toFixed(1) + '°C -> ' + state.temp.toFixed(1) + '°C', '#00e5ff');
+        }
+
+        if (state.overheated && state.temp < 75) {
+          state.overheated = false;
+          addLog('OK', 'OVERHEAT解除 (<75°C)。PKT_RATEが1.00xに復帰。', '#00ff88');
+        }
+        checkAchievements();
+        updateHUD();
+      }
+
+      function setTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.tab-btn').forEach(function (b) {
+          b.classList.toggle('active', b.dataset.tab === tab);
+        });
+        el.nodeList.classList.toggle('hidden', tab !== 'nodes');
+        el.upgradeList.classList.toggle('hidden', tab !== 'upgrades');
+        el.rebootPane.classList.toggle('hidden', tab !== 'reboot');
+        el.achvPane.classList.toggle('hidden', tab !== 'achv');
+      }
+
+      function setMobileNav(target) {
+        mobileNav = target;
+        el.mobileNav.querySelectorAll('.mnav-btn').forEach(function (b) {
+          b.classList.toggle('active', b.dataset.nav === target);
+        });
+        var openSheet = target !== 'main';
+        el.managementCol.classList.toggle('sheet-open', openSheet);
+        el.sheetBackdrop.classList.toggle('open', openSheet);
+        if (openSheet) setTab(target);
+      }
+
+      function updateHUD() {
+        var cps = getTotalCPS();
+        if (cps > state.stats.maxCpsEver) state.stats.maxCpsEver = cps;
+
+        var cycStr = fmt(state.cycles);
+        if (el.cyclesValDesk) el.cyclesValDesk.textContent = cycStr;
+        if (el.cpsValDesk) el.cpsValDesk.textContent = '+' + fmt(cps) + '/s';
+        if (el.cyclesValMob) el.cyclesValMob.textContent = cycStr;
+        if (el.cpsValMob) el.cpsValMob.textContent = '+' + fmt(cps) + ' CYC/s';
+
+        var hint = '+' + fmt(getClickPower()) + ' CYC / TAP';
+        document.querySelectorAll('.click-hint').forEach(function (n) { n.textContent = hint; });
+
+        el.tileBaseCps.textContent = '+' + fmt(getBaseCPS()) + '/s';
+        el.tileIntegrity.textContent = '+' + getAchBonusPct() + '%';
+        el.tileRebootMult.textContent = getZeroDayMult().toFixed(2) + 'x';
+
+        var coolStr = fevers.cryoLock > 0 ? 'CRYO_LOCK' : '-' + getPassiveCoolRate().toFixed(1) + '°C/s';
+        var tempStr = state.temp.toFixed(1) + '°C';
+        var pct = Math.max(0, Math.min(100, ((state.temp - MIN_TEMP) / (MAX_TEMP - MIN_TEMP)) * 100)) + '%';
+
+        if (el.coolRateDesk) el.coolRateDesk.textContent = coolStr;
+        if (el.coolRateMob) el.coolRateMob.textContent = coolStr;
+        if (el.tempValDesk) el.tempValDesk.textContent = tempStr;
+        if (el.tempValMob) el.tempValMob.textContent = tempStr;
+        if (el.tempBarDesk) el.tempBarDesk.style.width = pct;
+        if (el.tempBarMob) el.tempBarMob.style.width = pct;
+
+        var ocBonus = getOverclockBonus();
+        var thresh = getThrottleThreshold();
+        var tempColor = 'var(--green)';
+        if (state.overheated) {
+          tempColor = 'var(--red)';
+          if (el.pktRateDesk) { el.pktRateDesk.textContent = 'PKT: 0.25x RESCUE'; el.pktRateDesk.style.color = 'var(--red)'; }
+          if (el.pktRateMob)  { el.pktRateMob.textContent  = 'PKT: 0.25x';        el.pktRateMob.style.color  = 'var(--red)'; }
+          el.tilePktStatus.textContent = 'RESCUE_ONLY';
+          el.tilePktStatus.style.color = 'var(--red)';
+        } else {
+          if (el.pktRateDesk) { el.pktRateDesk.textContent = 'PKT: 1.00x'; el.pktRateDesk.style.color = 'var(--green)'; }
+          if (el.pktRateMob)  { el.pktRateMob.textContent  = 'PKT: 1.00x'; el.pktRateMob.style.color  = 'var(--green)'; }
+          el.tilePktStatus.textContent = packetVisible ? 'CAPT_READY' : 'NORMAL';
+          el.tilePktStatus.style.color = packetVisible ? 'var(--amber)' : 'var(--green)';
+          if (state.temp >= thresh || ocBonus > 0) tempColor = 'var(--amber)';
+          else if (fevers.cryoLock > 0) tempColor = 'var(--cyan)';
+        }
+        [el.tempValDesk, el.tempValMob].forEach(function (n) { if (n) n.style.color = tempColor; });
+        [el.tempBarDesk, el.tempBarMob].forEach(function (n) { if (n) n.style.background = tempColor; });
+
+        var pwmOn = Boolean(state.upgrades.pwm_fan_ctrl && state.temp >= 75);
+        var wdOn = Boolean(state.upgrades.thermal_watchdog && state.watchdogCd <= 0);
+        var ocOn = ocBonus > 0;
+        [el.badgePwmD, el.badgePwmM].forEach(function (b) { if (b) b.className = 'sys-badge' + (pwmOn ? ' cyan' : ''); });
+        [el.badgeWatchdogD, el.badgeWatchdogM].forEach(function (b) { if (b) b.className = 'sys-badge' + (wdOn ? ' green' : ''); });
+        [el.badgeOverclockD, el.badgeOverclockM].forEach(function (b) { if (b) b.className = 'sys-badge' + (ocOn ? ' amber' : ''); });
+        [el.badgeOverheatD, el.badgeOverheatM].forEach(function (b) { if (b) b.className = 'sys-badge' + (state.overheated ? ' red' : ''); });
+
+        var pills = [];
+        if (fevers.overclock8 > 0) pills.push('<span class="sys-badge cyan">8X CPS [' + Math.ceil(fevers.overclock8) + 's]</span>');
+        if (fevers.manual64 > 0)   pills.push('<span class="sys-badge amber">64X CLICK [' + Math.ceil(fevers.manual64) + 's]</span>');
+        if (fevers.burst256 > 0)   pills.push('<span class="sys-badge amber">256X CLICK [' + Math.ceil(fevers.burst256) + 's]</span>');
+        if (fevers.cryoLock > 0)   pills.push('<span class="sys-badge cyan">CRYO_FLUSH [' + Math.ceil(fevers.cryoLock) + 's]</span>');
+        el.feverBar.innerHTML = pills.join('');
+        el.standbyLabel.classList.toggle('hidden', packetVisible || pills.length > 0);
+
+        document.body.classList.toggle('overheat-on', state.overheated);
+        document.body.classList.toggle('fever-on', !state.overheated && pills.length > 0);
+
+        var maxCd = getVentCooldown();
+        var cdPct = state.ventCd > 0 ? Math.min(100, (state.ventCd / maxCd) * 100) : 0;
+        var disabled = state.ventCd > 0;
+        var ventText = disabled ? '[ VENT_COOL ] ' + state.ventCd.toFixed(1) + 's' : '[ VENT_COOL ] -' + getVentAmount() + '°C';
+        [el.btnVentDesktop, el.btnVentMobile].forEach(function (b) {
+          if (!b) return;
+          b.disabled = disabled;
+          b.textContent = ventText;
+        });
+        document.querySelectorAll('.vent-cd-bar').forEach(function (bar) { bar.style.width = cdPct + '%'; });
+
+        var pending = getPendingZD();
+        el.zdBadge.textContent = 'ZD: ' + state.zeroDay + ' (R:' + state.stats.allTimeReboots + ')';
+        el.statRunCycles.textContent = fmt(state.stats.runCycles);
+        el.pendingZd.textContent = '+' + pending + ' ZD';
+        el.btnReboot.disabled = pending <= 0;
+        el.btnReboot.style.opacity = pending > 0 ? '1' : '0.45';
+        el.mnavRebootBadge.classList.toggle('hidden', pending <= 0);
+
+        el.btnSfx.textContent = state.sfxOn ? 'SFX: ON' : 'SFX: OFF';
+        el.btnSfx.classList.toggle('on', state.sfxOn);
+      }
+
+      function renderNodes() {
+        var afford = 0;
+        el.nodeList.innerHTML = NODES.map(function (def) {
+          var owned = state.nodes[def.id] || 0;
+          var plan = getPlan(def);
+          var can = !plan.locked && state.cycles >= plan.cost;
+          if (can) afford++;
+          return '<div class="item-card ' + (can ? 'afford-green' : '') + '">' +
+            '<div style="min-width:0;">' +
+              '<div style="font-weight:700; font-size:12px;">' + def.code + ' <span style="color:var(--green); font-size:10px;">x' + owned + '</span></div>' +
+              '<div style="font-size:10px; color:var(--muted);">' + def.desc + '</div>' +
+              '<div style="font-size:10px; margin-top:2px;"><span style="color:var(--cyan);">+' + fmt(getNodeRate(def)) + '/s</span> <span style="color:var(--amber); margin-left:6px;">+' + (def.heat * getHeatMult()).toFixed(2) + '°C</span></div>' +
+            '</div>' +
+            '<button data-node="' + def.id + '" type="button" class="pill-btn ' + (can ? 'on' : '') + '" style="min-width:78px; opacity:' + (can ? '1' : '0.45') + ';">+' + plan.count + '<br/>' + fmt(plan.cost) + '</button>' +
+          '</div>';
+        }).join('');
+        el.mnavNodesBadge.textContent = afford;
+        el.mnavNodesBadge.classList.toggle('hidden', afford === 0);
+      }
+
+      function renderUpgrades() {
+        var avail = UPGRADES.filter(function (u) { return !state.upgrades[u.id]; });
+        var afford = avail.filter(function (u) { return state.cycles >= u.cost; }).length;
+        el.mnavUpgBadge.textContent = afford;
+        el.mnavUpgBadge.classList.toggle('hidden', afford === 0);
+
+        el.upgradeList.innerHTML = avail.map(function (u) {
+          var can = state.cycles >= u.cost;
+          var cls = can ? (u.group === 'therm' ? 'afford-cyan' : 'afford-amber') : '';
+          var bCls = can ? (u.group === 'therm' ? 'pkt' : 'pro') : '';
+          return '<div class="item-card ' + cls + '">' +
+            '<div style="min-width:0;">' +
+              '<div style="font-weight:700; font-size:12px;">' + u.name + ' <span style="font-size:9px; color:var(--muted);">[' + u.tier + ']</span></div>' +
+              '<div style="font-size:10px; color:var(--muted);">' + u.desc + '</div>' +
+            '</div>' +
+            '<button data-upg="' + u.id + '" type="button" class="pill-btn ' + bCls + '" style="min-width:74px; opacity:' + (can ? '1' : '0.45') + ';">BUY<br/>' + fmt(u.cost) + '</button>' +
+          '</div>';
+        }).join('') || '<div style="font-size:11px; color:var(--muted); padding:8px;">すべてのアップグレードを導入済みです。</div>';
+      }
+
+      function renderStats() {
+        var s = state.stats;
+        el.statsBox.innerHTML =
+          '<div style="font-size:10px; font-weight:700; color:var(--cyan); margin-bottom:6px;">STATISTICS // 全期間 & 今周回</div>' +
+          '<div style="display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; font-size:10px;">' +
+            '<div>allTimeCycles: <strong style="color:var(--green);">' + fmt(s.allTimeCycles) + '</strong></div>' +
+            '<div>runCycles: <strong style="color:var(--green);">' + fmt(s.runCycles) + '</strong></div>' +
+            '<div>allTimeManualExecs: <strong>' + fmt(s.allTimeManualExecs) + '</strong></div>' +
+            '<div>allTimeVentCount: <strong>' + fmt(s.allTimeVentCount) + '</strong></div>' +
+            '<div>allTimeOverheats: <strong style="color:var(--red);">' + fmt(s.allTimeOverheats) + '</strong></div>' +
+            '<div>allTimePacketsCaught: <strong style="color:var(--amber);">' + fmt(s.allTimePacketsCaught) + '</strong></div>' +
+            '<div>allTimeRescueCaught: <strong style="color:var(--cyan);">' + fmt(s.allTimeRescueCaught) + '</strong></div>' +
+            '<div>allTimeReboots: <strong style="color:var(--amber);">' + fmt(s.allTimeReboots) + '</strong></div>' +
+            '<div>maxCpsEver: <strong style="color:var(--cyan);">' + fmt(s.maxCpsEver) + '</strong></div>' +
+            '<div>runCleanSec: <strong>' + Math.floor(s.runCleanSec) + 's</strong></div>' +
+          '</div>';
+      }
+
+      function renderAchievements() {
+        var unlocked = Object.keys(state.achievements).length;
+        el.mnavAchBadge.textContent = unlocked;
+        el.mnavAchBadge.classList.toggle('hidden', unlocked === 0);
+
+        el.achList.innerHTML = ACHIEVEMENTS.map(function (a) {
+          var ok = Boolean(state.achievements[a.id]);
+          var name = (a.hidden && !ok) ? '???' : a.name;
+          var desc = (a.hidden && !ok) ? '??? (隠し実績)' : a.desc;
+          return '<div class="item-card" style="padding:7px 9px; border-color:' + (ok ? 'var(--amber)' : 'var(--border)') + '; opacity:' + (ok ? '1' : '0.6') + ';">' +
+            '<div>' +
+              '<div style="font-weight:700; font-size:11px;">' + name + (ok ? ' <span style="font-size:9px; color:var(--amber);">+2%</span>' : '') + '</div>' +
+              '<div style="font-size:10px; color:var(--muted);">' + desc + '</div>' +
+            '</div>' +
+            '<span style="font-size:10px; font-weight:700; color:' + (ok ? 'var(--amber)' : 'var(--muted)') + ';">' + (ok ? '[OK]' : '[LOCK]') + '</span>' +
+          '</div>';
+        }).join('');
+      }
+
+      function saveGame(manual) {
+        try {
+          state.lastSaved = Date.now();
+          localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+          el.saveStatus.textContent = 'SAVED ' + new Date().toTimeString().slice(0, 5);
+          if (manual) addLog('SYS', 'セーブデータを保存しました。', '#00e5ff');
+        } catch (err) {
+          el.saveStatus.textContent = 'SAVE ERR';
+        }
+      }
+
+      function loadGame() {
+        try {
+          var raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return;
+          var base = freshState();
+          state = Object.assign({}, base, parsed, {
+            nodes: Object.assign({}, base.nodes, parsed.nodes || {}),
+            upgrades: Object.assign({}, parsed.upgrades || {}),
+            achievements: Object.assign({}, parsed.achievements || {}),
+            stats: Object.assign({}, base.stats, parsed.stats || {})
+          });
+          addLog('SYS', 'セーブデータを復元しました。', '#00e5ff');
+        } catch (err) {
+          addLog('WARN', 'セーブデータ読み込みに失敗。新規開始します。', '#ff3b5c');
+        }
+      }
+
+      // Wire events
+      if (el.btnExecuteDesktop) el.btnExecuteDesktop.addEventListener('pointerdown', function (e) { e.preventDefault(); executeJob(e.clientX, e.clientY, el.btnExecuteDesktop); });
+      if (el.btnExecuteMobile) el.btnExecuteMobile.addEventListener('pointerdown', function (e) { e.preventDefault(); executeJob(e.clientX, e.clientY, el.btnExecuteMobile); });
+      if (el.btnVentDesktop) el.btnVentDesktop.addEventListener('pointerdown', function (e) { e.preventDefault(); triggerVent(false); });
+      if (el.btnVentMobile) el.btnVentMobile.addEventListener('pointerdown', function (e) { e.preventDefault(); triggerVent(false); });
+      el.anomalyChip.addEventListener('pointerdown', function (e) { e.preventDefault(); captureAnomalyPacket(e); });
+      el.btnPktSim.addEventListener('click', spawnAnomalyPacket);
+      el.btnSfx.addEventListener('click', function () { state.sfxOn = !state.sfxOn; updateHUD(); });
+      el.btnSave.addEventListener('click', function () { saveGame(true); });
+
+      window.addEventListener('keydown', function (e) {
+        if (e.repeat) return;
+        if (!el.resetModal.classList.contains('hidden') || !el.rebootModal.classList.contains('hidden')) return;
+        var tag = document.activeElement ? document.activeElement.tagName : '';
+        if (e.code === 'Space') {
+          if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+          e.preventDefault();
+          executeJob(undefined, undefined, window.innerWidth >= 1024 ? el.btnExecuteDesktop : el.btnExecuteMobile);
+        } else if (e.key === 'v' || e.key === 'V' || e.key === 'c' || e.key === 'C') {
+          e.preventDefault();
+          triggerVent(false);
+        } else if ((e.key === 'p' || e.key === 'P') && packetVisible) {
+          e.preventDefault();
+          captureAnomalyPacket();
+        }
+      });
+
+      el.nodeList.addEventListener('pointerdown', function (e) {
+        var btn = e.target.closest('button[data-node]');
+        if (!btn) return;
+        var def = NODES.find(function (n) { return n.id === btn.dataset.node; });
+        if (!def) return;
+        var plan = getPlan(def);
+        if (plan.locked || state.cycles < plan.cost) return;
+        state.cycles -= plan.cost;
+        state.nodes[def.id] = (state.nodes[def.id] || 0) + plan.count;
+        sfx.buy();
+        addLog('OK', def.code + ' を ' + plan.count + '台 導入 (-' + fmt(plan.cost) + ' CYC)', '#00ff88');
+        checkAchievements();
+        updateHUD(); renderNodes(); renderUpgrades();
+      });
+
+      el.upgradeList.addEventListener('pointerdown', function (e) {
+        var btn = e.target.closest('button[data-upg]');
+        if (!btn) return;
+        var def = UPGRADES.find(function (u) { return u.id === btn.dataset.upg; });
+        if (!def || state.upgrades[def.id] || state.cycles < def.cost) return;
+        state.cycles -= def.cost;
+        state.upgrades[def.id] = true;
+        sfx.buy();
+        addLog('UPG', 'アップグレード [' + def.name + '] を導入', '#ffbb00');
+        checkAchievements();
+        updateHUD(); renderNodes(); renderUpgrades();
+      });
+
+      el.buyModeBar.addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-mode]');
+        if (!btn) return;
+        buyMode = btn.dataset.mode;
+        el.buyModeBar.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === btn); });
+        renderNodes();
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () { setTab(btn.dataset.tab); });
+      });
+
+      el.mobileNav.addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-nav]');
+        if (!btn) return;
+        var target = btn.dataset.nav;
+        setMobileNav(target === mobileNav && target !== 'main' ? 'main' : target);
+      });
+
+      el.btnCloseSheet.addEventListener('click', function () { setMobileNav('main'); });
+      el.sheetBackdrop.addEventListener('click', function () { setMobileNav('main'); });
+
+      el.btnReset.addEventListener('click', function () { el.resetModal.classList.remove('hidden'); });
+      el.btnCancelReset.addEventListener('click', function () { el.resetModal.classList.add('hidden'); });
+      el.btnConfirmReset.addEventListener('click', function () {
+        try { localStorage.removeItem(SAVE_KEY); } catch (err) {}
+        state = freshState();
+        fevers.overclock8 = fevers.manual64 = fevers.burst256 = fevers.cryoLock = 0;
+        packetVisible = false;
+        el.anomalyChip.classList.add('hidden');
+        el.resetModal.classList.add('hidden');
+        el.logStream.innerHTML = '';
+        addLog('WARN', '全データを初期化しました。', '#ff3b5c');
+        updateHUD(); renderNodes(); renderUpgrades(); renderStats(); renderAchievements();
+      });
+
+      el.btnReboot.addEventListener('click', function () {
+        var pending = getPendingZD();
+        if (pending <= 0) return;
+        el.rebootModalText.textContent = 'SYSTEM_REBOOTを実行しますか？ +' + pending + ' ZERO-DAY（恒久出力 +' + (pending * 25) + '%）を獲得します。実績と全期間統計は保持されます。';
+        el.rebootModal.classList.remove('hidden');
+      });
+      el.btnCancelReboot.addEventListener('click', function () { el.rebootModal.classList.add('hidden'); });
+      el.btnConfirmReboot.addEventListener('click', function () {
+        var pending = getPendingZD();
+        if (pending <= 0) return;
+        var keepAch = Object.assign({}, state.achievements);
+        var keepStats = Object.assign({}, state.stats, {
+          allTimeReboots: state.stats.allTimeReboots + 1,
+          runCycles: 0,
+          runCleanSec: 0
+        });
+        var keepZd = state.zeroDay + pending;
+        var keepSfx = state.sfxOn;
+        state = freshState();
+        state.achievements = keepAch;
+        state.stats = keepStats;
+        state.zeroDay = keepZd;
+        state.sfxOn = keepSfx;
+        fevers.overclock8 = fevers.manual64 = fevers.burst256 = fevers.cryoLock = 0;
+        el.rebootModal.classList.add('hidden');
+        setMobileNav('main');
+        sfx.fever();
+        addLog('UPG', 'SYSTEM_REBOOT #' + state.stats.allTimeReboots + ' 完了！ +' + pending + ' ZERO-DAY', '#ffbb00');
+        checkAchievements();
+        saveGame(false);
+        updateHUD(); renderNodes(); renderUpgrades(); renderStats(); renderAchievements();
+      });
+
+      // Main loop (10Hz DOM updates)
+      var lastFrame = performance.now();
+      var uiTimer = 0;
+      var luckyTimer = 0;
+
+      function loop(now) {
+        var dt = Math.min((now - lastFrame) / 1000, 1.0);
+        lastFrame = now;
+
+        if (state.ventCd > 0) state.ventCd = Math.max(0, state.ventCd - dt);
+        if (state.watchdogCd > 0) state.watchdogCd = Math.max(0, state.watchdogCd - dt);
+        if (fevers.overclock8 > 0) fevers.overclock8 = Math.max(0, fevers.overclock8 - dt);
+        if (fevers.manual64 > 0) fevers.manual64 = Math.max(0, fevers.manual64 - dt);
+        if (fevers.burst256 > 0) fevers.burst256 = Math.max(0, fevers.burst256 - dt);
+        if (fevers.cryoLock > 0) fevers.cryoLock = Math.max(0, fevers.cryoLock - dt);
+
+        if (!state.overheated) state.stats.runCleanSec += dt;
+
+        if (packetVisible) {
+          packetTTL -= dt;
+          if (packetTTL <= 0) {
+            packetVisible = false;
+            el.anomalyChip.classList.add('hidden');
+            nextPacketTimer = 60 + Math.random() * 50;
+            addLog('INFO', '異常パケットがタイムアウトしました。', '#7a8b99');
+          }
+        } else {
+          nextPacketTimer -= dt * (state.overheated ? 0.25 : 1.0);
+          if (nextPacketTimer <= 0) spawnAnomalyPacket();
+        }
+
+        var cps = getTotalCPS();
+        if (cps > 0) {
+          var g = cps * dt;
+          state.cycles += g;
+          state.stats.runCycles += g;
+          state.stats.allTimeCycles += g;
+        }
+
+        if (fevers.cryoLock > 0) {
+          state.temp = MIN_TEMP;
+          state.overheated = false;
+        } else {
+          var nodeHeat = 0;
+          NODES.forEach(function (d) { nodeHeat += (state.nodes[d.id] || 0) * d.heat; });
+          var netHeat = (Math.min(nodeHeat, 22) * getHeatMult() - getPassiveCoolRate()) * dt;
+          state.temp = Math.max(MIN_TEMP, Math.min(MAX_TEMP, state.temp + netHeat));
+
+          if (state.upgrades.thermal_watchdog && state.temp >= 88 && state.watchdogCd <= 0) {
+            triggerVent(true);
+          }
+
+          if (state.temp >= MAX_TEMP && !state.overheated) {
+            state.overheated = true;
+            state.stats.allTimeOverheats += 1;
+            sfx.alert();
+            addLog('WARN', 'OVERHEAT (100°C)! PKT_RATE 0.25x (RESCUE_ONLY)', '#ff3b5c');
+          } else if (state.overheated && state.temp < 75) {
+            state.overheated = false;
+            addLog('OK', 'OVERHEAT解除 (<75°C)。PKT_RATEが1.00xに復帰。', '#00ff88');
+          }
+        }
+
+        luckyTimer += dt;
+        if (luckyTimer >= 1.0) {
+          luckyTimer = 0;
+          if (!state.achievements.lucky && Math.random() < 0.0001) {
+            state.achievements.lucky = true;
+            sfx.ach();
+            addLog('ACHV', '隠し実績 [Just Plain Lucky] を解除 (+2% INTEGRITY)!', '#ffbb00');
+            showToast('隠し実績解除', 'Just Plain Lucky (+2% CPS)');
+            renderAchievements();
+          }
+        }
+
+        uiTimer += dt;
+        if (uiTimer >= 0.1) {
+          uiTimer = 0;
+          checkAchievements();
+          updateHUD();
+          renderNodes();
+          renderUpgrades();
+          if (activeTab === 'achv') renderStats();
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      loadGame();
+      addLog('SYS', 'NODE_00 // SYS_INC v6.5 起動完了。', '#00e5ff');
+      addLog('OK', 'PC操作: [SPACE] Job / [V・C] Vent / [P] Packet', '#00ff88');
+      updateHUD();
+      renderNodes();
+      renderUpgrades();
+      renderStats();
+      renderAchievements();
+      setInterval(function () { saveGame(false); }, 10000);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
