@@ -648,7 +648,6 @@
         <span>NODE_00 // SYS_INC <span style="color:var(--cyan);">v6.5</span></span>
       </div>
       <div class="header-actions">
-        <button id="btnPktSim" class="pill-btn pkt" type="button">! PKT</button>
         <button id="btnSfx" class="pill-btn on" type="button">SFX: ON</button>
         <button id="btnSave" class="pill-btn" type="button">SAVE</button>
         <button id="btnReset" class="pill-btn danger" type="button">RST</button>
@@ -1089,7 +1088,7 @@
         'nodeList', 'upgradeList', 'rebootPane', 'achvPane', 'statsBox', 'achList',
         'zdBadge', 'statRunCycles', 'pendingZd', 'btnReboot',
         'mobileNav', 'mnavNodesBadge', 'mnavUpgBadge', 'mnavRebootBadge', 'mnavAchBadge',
-        'sheetBackdrop', 'toastContainer', 'btnPktSim', 'btnSfx', 'btnSave', 'btnReset',
+        'sheetBackdrop', 'toastContainer', 'btnSfx', 'btnSave', 'btnReset',
         'rebootModal', 'rebootModalText', 'btnCancelReboot', 'btnConfirmReboot',
         'resetModal', 'btnCancelReset', 'btnConfirmReset'
       ].forEach(function (id) { el[id] = document.getElementById(id); });
@@ -1614,7 +1613,6 @@
       if (el.btnVentDesktop) el.btnVentDesktop.addEventListener('pointerdown', function (e) { e.preventDefault(); triggerVent(false); });
       if (el.btnVentMobile) el.btnVentMobile.addEventListener('pointerdown', function (e) { e.preventDefault(); triggerVent(false); });
       el.anomalyChip.addEventListener('pointerdown', function (e) { e.preventDefault(); captureAnomalyPacket(e); });
-      el.btnPktSim.addEventListener('click', spawnAnomalyPacket);
       el.btnSfx.addEventListener('click', function () { state.sfxOn = !state.sfxOn; updateHUD(); });
       el.btnSave.addEventListener('click', function () { saveGame(true); });
 
